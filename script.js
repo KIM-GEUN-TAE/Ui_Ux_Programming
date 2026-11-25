@@ -114,42 +114,118 @@ themeButton.addEventListener("click", handleThemeClick);
 nicknameInput.addEventListener("input", handleNicknameInput);
 allGamesCheck.addEventListener("change", handleAllGamesChange);
 
-// 주요 기능의 탭 버튼과 패널을 모두 찾습니다.
-const tabs = document.querySelectorAll(".tab");
-const panels = document.querySelectorAll(".panel");
+// 탭 컴포넌트 · 고른 탭과 aria-controls로 연결된 패널만 보여 줍니다.
+// 묶음(.tabs) 안의 탭만 바꾸므로 같은 구조의 탭을 더 만들어도 서로 영향을 주지 않습니다.
+function selectTab(tabGroup, selectedTab) {
+  tabGroup.querySelectorAll(".tab").forEach((tab) => {
+    const selected = tab === selectedTab;
+    const panel = document.getElementById(tab.getAttribute("aria-controls"));
 
-// 모든 탭과 패널의 선택 상태를 해제합니다.
-function resetTabsAndPanels() {
-  tabs.forEach(function (tab) {
-    tab.classList.remove("is-active");
-    tab.setAttribute("aria-selected", "false");
-  });
-
-  panels.forEach(function (panel) {
-    panel.classList.remove("is-active");
-    panel.hidden = true;
+    tab.classList.toggle("is-active", selected);
+    tab.setAttribute("aria-selected", String(selected));
+    // 선택한 탭에만 Tab 키로 도착하고, 나머지 탭은 방향키로 옮겨 갑니다.
+    tab.tabIndex = selected ? 0 : -1;
+    panel.hidden = !selected;
   });
 }
 
-// 클릭한 탭과 data-target으로 연결된 패널만 활성화합니다.
-function activateTab(clickedTab) {
-  const targetSelector = clickedTab.dataset.target;
-  const targetPanel = document.querySelector(targetSelector);
-
-  clickedTab.classList.add("is-active");
-  clickedTab.setAttribute("aria-selected", "true");
-
-  targetPanel.classList.add("is-active");
-  targetPanel.hidden = false;
+// 누른 키에 맞는 다음 탭의 위치를 돌려줍니다. 탭을 옮기는 키가 아니면 -1을 돌려줍니다.
+function getNextTabIndex(key, index, count) {
+  if (key === "ArrowRight") {
+    return (index + 1) % count;
+  }
+  if (key === "ArrowLeft") {
+    return (index - 1 + count) % count;
+  }
+  if (key === "Home") {
+    return 0;
+  }
+  if (key === "End") {
+    return count - 1;
+  }
+  return -1;
 }
 
-function handleTabClick(event) {
-  resetTabsAndPanels();
-  activateTab(event.currentTarget);
+document.querySelectorAll(".tabs").forEach((tabGroup) => {
+  const tabs = tabGroup.querySelectorAll(".tab");
+
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => {
+      selectTab(tabGroup, tab);
+    });
+
+    tab.addEventListener("keydown", (event) => {
+      const nextIndex = getNextTabIndex(event.key, index, tabs.length);
+
+      if (nextIndex === -1) {
+        return;
+      }
+
+      event.preventDefault();
+      selectTab(tabGroup, tabs[nextIndex]);
+      tabs[nextIndex].focus();
+    });
+  });
+});
+
+// 아코디언 컴포넌트 · 질문 하나의 aria-expanded, 펼치기·접기 문구, 답의 표시를 함께 바꿉니다.
+function setAccordionOpen(button, isOpen) {
+  const panel = document.getElementById(button.getAttribute("aria-controls"));
+
+  button.setAttribute("aria-expanded", String(isOpen));
+  button.querySelector(".accordion-state").textContent = isOpen ? "접기" : "펼치기";
+  panel.hidden = !isOpen;
 }
 
-tabs.forEach(function (tab) {
-  tab.addEventListener("click", handleTabClick);
+document.querySelectorAll(".accordion").forEach((accordion) => {
+  const buttons = accordion.querySelectorAll(".accordion-button");
+  const toggleAll = accordion.querySelector(".accordion-toggle-all");
+
+  // 접힌 질문이 하나라도 있으면 모두 펼치기, 하나도 없으면 모두 접기로 문구를 바꿉니다.
+  function hasClosedItem() {
+    return accordion.querySelector('.accordion-button[aria-expanded="false"]') !== null;
+  }
+
+  function updateToggleAll() {
+    toggleAll.textContent = hasClosedItem() ? "모두 펼치기" : "모두 접기";
+  }
+
+  buttons.forEach((button) => {
+    button.addEventListener("click", () => {
+      setAccordionOpen(button, button.getAttribute("aria-expanded") === "false");
+      updateToggleAll();
+    });
+  });
+
+  toggleAll.addEventListener("click", () => {
+    const isOpen = hasClosedItem();
+
+    buttons.forEach((button) => {
+      setAccordionOpen(button, isOpen);
+    });
+    updateToggleAll();
+  });
+});
+
+// 모달 컴포넌트 · 기록 자세히 보기와 삭제 확인이 같은 함수로 열리고 같은 방식으로 닫힙니다.
+// showModal()로 열면 뒤 화면을 조작할 수 없고, 닫히면 초점이 모달을 연 버튼으로 돌아갑니다.
+function openModal(modal) {
+  modal.showModal();
+  document.body.classList.add("is-modal-open");
+}
+
+document.querySelectorAll(".modal").forEach((modal) => {
+  // 닫기 버튼(data-modal-close)이나 모달 바깥의 어두운 배경을 누르면 닫습니다.
+  modal.addEventListener("click", (event) => {
+    if (event.target === modal || event.target.closest("[data-modal-close]")) {
+      modal.close();
+    }
+  });
+
+  // 닫기 버튼·배경·Esc 중 무엇으로 닫아도 열림 표시(is-modal-open)를 지웁니다.
+  modal.addEventListener("close", () => {
+    document.body.classList.remove("is-modal-open");
+  });
 });
 
 // 게임 뽑기 흐름에서 사용할 요소를 찾습니다.
@@ -361,8 +437,14 @@ const recordEmpty = document.querySelector("#recordEmpty");
 const recordEmptyLink = document.querySelector("#recordEmptyLink");
 const recordShowAll = document.querySelector("#recordShowAll");
 const recordList = document.querySelector("#recordList");
+const recordDialog = document.querySelector("#recordDialog");
+const recordDialogTitle = document.querySelector("#recordDialogTitle");
+const recordDetails = document.querySelector("#recordDetails");
+const deleteDialog = document.querySelector("#deleteDialog");
+const deleteDialogText = document.querySelector("#deleteDialogText");
+const deleteConfirm = document.querySelector("#deleteConfirm");
 
-// 기록은 { name, rating, review, stopReason } 객체로 저장하고, 새 기록을 뒤에 넣습니다.
+// 기록은 { name, rating, review, stopReason, createdAt } 객체로 저장하고, 새 기록을 뒤에 넣습니다.
 // 브라우저 저장 공간(localStorage)에는 이 이름으로 저장합니다.
 const storageKey = "gamepick-records";
 const reviewLimit = 30;
@@ -618,41 +700,90 @@ function updateRecordEmpty() {
   recordShowAll.hidden = !filtered;
 }
 
+// 태그 · 클래스 · 글을 받아 요소 하나를 만듭니다. textContent로 넣어 글이 HTML 코드로 해석되지 않게 합니다.
+function createText(tag, className, text) {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = text;
+  return element;
+}
+
+// 카드의 버튼 하나를 만듭니다. data-action은 행동의 종류, data-name은 어느 게임의 기록인지 알려 줍니다.
+function createRecordButton(record, action, text) {
+  const button = createText("button", "button button-secondary", text);
+  button.type = "button";
+  button.dataset.action = action;
+  button.dataset.name = record.name;
+  button.setAttribute("aria-label", `${record.name} ${text}`);
+  button.setAttribute("aria-haspopup", "dialog");
+  return button;
+}
+
+// 기록한 날짜를 한국어로 바꿉니다. 날짜가 없는 11주차 이전 기록이면 빈 문자열을 돌려줍니다.
+function getDateText(value) {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+
+  return new Intl.DateTimeFormat("ko-KR", {
+    year: "numeric", month: "long", day: "numeric"
+  }).format(date);
+}
+
+// 별점을 별 모양과 숫자로 바꿉니다.
+function getRatingText(record) {
+  return `${starTexts[record.rating - 1]} ${record.rating}점`;
+}
+
+// 다시 하지 않는 이유가 있는지에 따라 상태 문구를 정합니다.
+function getStateText(record) {
+  return record.stopReason === null ? "다시 할 게임" : "다시 하지 않을 게임";
+}
+
+// 기록 한 건으로 카드 한 장(li)을 만듭니다. 상태에 따라 클래스(윗선 · 배경)와 라벨의 글이 함께 바뀝니다.
+function createRecordCard(record) {
+  const card = document.createElement("li");
+  card.className = record.stopReason === null
+    ? "record-card"
+    : "record-card is-stopped";
+
+  const top = document.createElement("div");
+  top.className = "record-card-top";
+  top.append(createText("span", "record-state", getStateText(record)));
+
+  const dateText = getDateText(record.createdAt);
+  if (dateText !== "") {
+    const time = createText("time", "record-date", dateText);
+    time.dateTime = record.createdAt;
+    top.append(time);
+  }
+
+  const actions = document.createElement("div");
+  actions.className = "record-actions";
+  actions.append(
+    createRecordButton(record, "open", "기록 자세히 보기"),
+    createRecordButton(record, "delete", "기록 삭제")
+  );
+
+  card.append(
+    top,
+    createText("h3", "record-title", record.name),
+    createText("p", "record-rating", getRatingText(record)),
+    createText("p", "record-review", record.review),
+    actions
+  );
+  return card;
+}
+
 // 기록 목록을 다시 그립니다. 고른 범위의 기록만 그리고, 0개이면 빈 목록 안내를 보여 줍니다.
 function renderRecords() {
   const visibleRecords = getVisibleRecords();
-  recordList.textContent = "";
+  recordList.replaceChildren();
 
   visibleRecords.forEach((record) => {
-    const item = document.createElement("li");
-    const title = document.createElement("h3");
-    const rating = document.createElement("p");
-    const review = document.createElement("p");
-    const deleteButton = document.createElement("button");
-
-    item.className = "record-item";
-    title.textContent = record.name;
-    rating.className = "record-rating";
-    rating.textContent = `${starTexts[record.rating - 1]} ${record.rating}점`;
-    review.textContent = record.review;
-    item.append(title, rating, review);
-
-    // 다시 하지 않을 게임으로 표시한 기록은 이유를 한 줄 더 보여 줍니다.
-    if (record.stopReason !== null) {
-      const stop = document.createElement("p");
-      stop.className = "record-stop";
-      stop.textContent = `다시 하지 않을 게임 · ${record.stopReason}`;
-      item.append(stop);
-    }
-
-    deleteButton.type = "button";
-    deleteButton.className = "secondary-button";
-    deleteButton.textContent = "기록 삭제";
-    deleteButton.setAttribute("aria-label", `${record.name} 기록 삭제`);
-    deleteButton.addEventListener("click", () => deleteRecord(record.name));
-
-    item.append(deleteButton);
-    recordList.append(item);
+    recordList.append(createRecordCard(record));
   });
 
   // 목록 · 빈 목록 안내 · 표시 개수를 모두 같은 visibleRecords 기준으로 바꿉니다.
@@ -695,6 +826,70 @@ recordShowAll.addEventListener("click", () => {
   filterButtons[0].focus();
 });
 
+// 기록 자세히 보기 모달의 항목 이름과 값을 한 줄 추가합니다.
+function addDetail(label, value) {
+  recordDetails.append(createText("dt", "detail-label", label), createText("dd", "detail-value", value));
+}
+
+// 기록 자세히 보기 · 고른 카드의 기록으로 모달 내용을 채우고 엽니다.
+function openRecordDialog(record) {
+  const dateText = getDateText(record.createdAt);
+
+  recordDialogTitle.textContent = record.name;
+  recordDetails.replaceChildren();
+  addDetail("상태", getStateText(record));
+  addDetail("별점", getRatingText(record));
+  addDetail("한 줄 평", record.review);
+
+  if (record.stopReason !== null) {
+    addDetail("다시 하지 않는 이유", record.stopReason);
+  }
+  if (dateText !== "") {
+    addDetail("기록한 날", dateText);
+  }
+
+  games.forEach((game) => {
+    if (game.name === record.name) {
+      addDetail("게임 키워드", game.tags.replaceAll(" ", " · "));
+    }
+  });
+
+  openModal(recordDialog);
+}
+
+// 삭제 확인 · 어떤 기록을 지우는지 알려 주고, 삭제하기를 눌렀을 때 지울 게임 이름을 버튼에 적어 둡니다.
+function openDeleteDialog(record) {
+  deleteDialogText.textContent = `「${record.name}」에 남긴 별점과 한 줄 평이 지워지고 되돌릴 수 없습니다.`;
+  deleteConfirm.dataset.name = record.name;
+  openModal(deleteDialog);
+}
+
+// 목록 전체에 클릭 이벤트를 한 번만 연결하고, 누른 버튼의 data-action · data-name으로 행동과 기록을 찾습니다.
+recordList.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+
+  if (!button) {
+    return;
+  }
+
+  const record = findRecord(button.dataset.name);
+
+  if (button.dataset.action === "open") {
+    openRecordDialog(record);
+    return;
+  }
+
+  if (button.dataset.action === "delete") {
+    openDeleteDialog(record);
+  }
+});
+
+// 삭제하기 · 모달을 먼저 닫은 뒤 기록을 지워, 초점이 남은 목록의 필터 버튼으로 가게 합니다.
+deleteConfirm.addEventListener("click", () => {
+  deleteDialog.close();
+  deleteRecord(deleteConfirm.dataset.name);
+});
+
 // 기록 삭제 · 지울 게임을 뺀 나머지만 다시 모아 저장하고, 남은 기록이 없으면 빈 목록 안내로 바뀝니다.
 function deleteRecord(name) {
   const remaining = [];
@@ -734,7 +929,9 @@ function saveRecord(data) {
       name: currentGame,
       rating: Number(data.get("rating")),
       review: data.get("review").trim(),
-      stopReason: data.get("stopReason")
+      stopReason: data.get("stopReason"),
+      // 이미 기록한 게임을 고칠 때는 처음 기록한 날짜를 그대로 둡니다.
+      createdAt: saved === null ? new Date().toISOString() : saved.createdAt
     };
 
     // 이미 기록한 게임이면 같은 자리의 기록을 바꾸고, 처음 기록하는 게임이면 끝에 넣습니다.
@@ -869,14 +1066,14 @@ function updateCurrentNav() {
 
     link.classList.toggle("is-current", current);
     if (current) {
-      link.setAttribute("aria-current", "page");
+      link.setAttribute("aria-current", "location");
     } else {
       link.removeAttribute("aria-current");
     }
   });
 
   // 브라우저 탭 제목도 현재 메뉴 이름으로 바꿔, 탭이나 화면 낭독기로도 지금 위치를 알 수 있게 합니다.
-  const currentLink = document.querySelector('.site-nav a[aria-current="page"]');
+  const currentLink = document.querySelector('.site-nav a[aria-current="location"]');
   const pageName = currentLink ? currentLink.textContent.trim() : "홈";
   document.title = pageName + " | 겜뽑기";
 }
@@ -917,8 +1114,11 @@ menuToggle.addEventListener("click", () => {
 });
 
 // Esc · 펼친 모바일 메뉴를 닫고, 초점을 메뉴 열기 버튼으로 돌려 키보드로 이어서 조작할 수 있게 합니다.
+// 모달이 열려 있을 때 누른 Esc는 모달을 닫는 데만 사용합니다.
 document.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape" || !siteNav.classList.contains("is-open")) {
+  const modalOpen = document.body.classList.contains("is-modal-open");
+
+  if (event.key !== "Escape" || modalOpen || !siteNav.classList.contains("is-open")) {
     return;
   }
 

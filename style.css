@@ -1,19 +1,144 @@
+/* 공통 토큰 · 여러 요소가 함께 쓰는 색에 역할 이름을 붙여 한곳에서 관리합니다. */
+:root {
+  --page: #f6f5fc;            /* 화면 바탕 */
+  --surface: #fff;            /* 카드 · 버튼 · 입력칸 바탕 */
+  --surface-soft: #f4f2ff;    /* 카드 안쪽 영역 바탕 */
+  --surface-pick: #efedff;    /* 핵심 행동(게임 뽑기) 영역 바탕 */
+  --notice: #ecebf2;          /* 안내 상자 · 사용할 수 없는 칸 바탕 */
+  --ink: #292a31;             /* 주된 글자 */
+  --muted: #5e6272;           /* 보조 글자 */
+  --line: #d9d4f5;            /* 경계선 */
+  --field-line: #767886;      /* 입력칸 경계선 */
+  --primary: #6a5ae0;         /* 주요 행동 버튼 · 선택한 요소의 바탕 */
+  --primary-hover: #5347c4;
+  --accent: #6a5ae0;          /* 강조 글자 · 선 · 키보드 초점 */
+  --lavender: #ebe8ff;        /* hover · 펼친 요소의 바탕 */
+  --lavender-ink: #4a3fc4;    /* lavender 바탕 위의 글자 */
+  --success: #245c3a;
+  --success-bg: #e7f7ed;
+  --danger: #a3262e;
+  --danger-bg: #fdecec;
+  --danger-button: #a3262e;   /* 되돌릴 수 없는 행동 버튼 */
+  --danger-button-hover: #84202a;
+  --disabled: #9a98a8;
+  --shadow: 0 18px 48px rgba(41, 42, 49, .24);
+}
+
+/* 테마 버튼을 누르면 body에 dark 클래스가 붙고, 같은 토큰 이름에 어두운 화면의 값이 들어갑니다. */
+body.dark {
+  color-scheme: dark;
+  --page: #20212a;
+  --surface: #2d2e38;
+  --surface-soft: #262731;
+  --surface-pick: #34304a;
+  --notice: #3a3b47;
+  --ink: #f4f4f8;
+  --muted: #c9c9d6;
+  --line: #50515f;
+  --field-line: #9a9bab;
+  --accent: #b9b1f2;
+  --lavender: #3d3763;
+  --lavender-ink: #e0dbff;
+  --success: #7fd8a4;
+  --success-bg: #1f3a2c;
+  --danger: #ff9ea4;
+  --danger-bg: #47262b;
+  --disabled: #7d7c8a;
+  --shadow: 0 18px 48px rgba(0, 0, 0, .5);
+}
+
 /* 모든 요소의 크기 계산 기준을 통일합니다. */
 * { box-sizing: border-box; }
 
 /* 페이지 전체의 기본 글자와 배경을 정합니다. */
 body {
   margin: 0;
-  color: #292a31;
+  color: var(--ink);
   font-family: "Noto Sans KR", "Malgun Gothic", Arial, sans-serif;
   line-height: 1.6;
-  background-color: #f6f5fc;
+  background-color: var(--page);
 }
 
 .site-nav a { color: inherit; text-decoration: none; }
 
-/* 초점 표시 · 키보드로 옮긴 초점이 어느 배경에서도 3:1 이상 대비로 보이도록 진한 보라색 외곽선을 둡니다. */
-:focus-visible { outline: 3px solid #6a5ae0; outline-offset: 3px; }
+/* 초점 표시 · 키보드로 옮긴 초점이 어느 배경에서도 3:1 이상 대비로 보이도록 외곽선을 둡니다. */
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+/* 버튼 기본 클래스 · 모든 버튼이 같은 높이 · 정렬 · 글자 규칙을 사용합니다. 링크(a)에 붙여도 같은 모양입니다. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .2s ease, transform .1s ease;
+}
+.button:active { transform: translateY(1px); }
+.button[hidden] { display: none; }
+
+/* 버튼 변형 클래스 · 주요 행동 */
+.button-primary { color: #fff; background-color: var(--primary); }
+.button-primary:hover { background-color: var(--primary-hover); }
+
+/* 버튼 변형 클래스 · 보조 행동은 테두리만 두어 주요 행동보다 약하게 보이게 합니다. */
+.button-secondary {
+  border-color: var(--accent);
+  color: var(--accent);
+  background-color: var(--surface);
+}
+.button-secondary:hover { color: var(--lavender-ink); background-color: var(--lavender); }
+
+/* 버튼 변형 클래스 · 되돌릴 수 없는 행동 */
+.button-danger { color: #fff; background-color: var(--danger-button); }
+.button-danger:hover { background-color: var(--danger-button-hover); }
+
+/* 버튼 변형 클래스 · 여러 개 중 하나를 고르는 탭과 필터가 함께 사용합니다. */
+.button-choice {
+  border-color: var(--line);
+  color: var(--muted);
+  background-color: var(--surface);
+}
+.button-choice:hover { color: var(--lavender-ink); background-color: var(--lavender); }
+
+/* 선택 상태 · JavaScript가 is-active와 aria 속성을 함께 바꾸면 주색으로 채웁니다. */
+.button-choice.is-active {
+  color: #fff;
+  border-color: var(--primary);
+  background-color: var(--primary);
+}
+
+/* 선택 상태 · 색만으로 구분하지 않도록 현재 메뉴 · 선택한 탭 · 선택한 필터에 굵은 글씨와 밑줄을 함께 표시합니다. */
+.site-nav a[aria-current="location"],
+.button-choice[aria-selected="true"],
+.button-choice[aria-pressed="true"] {
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+
+/* 비활성 상태 · 저장 중에는 버튼을 누를 수 없도록 회색으로 바꿉니다. */
+.button:disabled { cursor: not-allowed; }
+.button-primary:disabled { background-color: var(--disabled); }
+.button-secondary:disabled {
+  color: var(--disabled);
+  border-color: var(--disabled);
+  background-color: var(--surface);
+}
+
+/* 글 대신 기호 하나만 넣는 버튼은 정사각형으로 맞춥니다. */
+.icon-button {
+  flex: 0 0 auto;
+  width: 48px;
+  padding: 0;
+  font-size: 22px;
+}
 
 /* 본문 바로가기 · 평소에는 화면 위로 숨겨 두고, Tab으로 초점을 받으면 왼쪽 위에 나타납니다. */
 .skip-link {
@@ -22,11 +147,11 @@ body {
   left: 8px;
   z-index: 10;
   padding: 10px 14px;
-  border: 2px solid #6a5ae0;
+  border: 2px solid var(--accent);
   border-radius: 8px;
-  color: #292a31;
+  color: var(--ink);
   font-weight: 700;
-  background-color: #fff;
+  background-color: var(--surface);
   transform: translateY(-160%);
 }
 .skip-link:focus-visible { transform: translateY(0); }
@@ -47,7 +172,7 @@ main,
 
 .eyebrow {
   margin: 0 0 8px;
-  color: #6a5ae0;
+  color: var(--accent);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: .08em;
@@ -59,7 +184,7 @@ h1 { margin-bottom: 12px; font-size: 44px; line-height: 1.2; }
 h2 { margin-bottom: 24px; font-size: 30px; }
 h3 { margin-bottom: 10px; font-size: 20px; }
 
-.header-description { margin-bottom: 28px; color: #5e6272; font-size: 18px; }
+.header-description { margin-bottom: 28px; color: var(--muted); font-size: 18px; }
 
 /* 메뉴 목록(ul·li)의 의미는 유지하고 CSS로 한 줄에 배치하며, 자리가 부족하면 다음 줄로 넘깁니다. */
 .site-nav ul {
@@ -78,13 +203,13 @@ h3 { margin-bottom: 10px; font-size: 20px; }
   font-weight: 700;
   transition: background-color .2s ease, color .2s ease;
 }
-.site-nav a:hover { color: #4a3fc4; background-color: #ebe8ff; }
+.site-nav a:hover { color: var(--lavender-ink); background-color: var(--lavender); }
 
 /* 현재 위치 · hover와 달리 배경과 아래 선을 함께 사용해 지금 보고 있는 메뉴를 계속 표시합니다. */
 .site-nav a.is-current {
-  color: #4a3fc4;
-  background-color: #ebe8ff;
-  box-shadow: inset 0 -3px 0 #6a5ae0;
+  color: var(--lavender-ink);
+  background-color: var(--lavender);
+  box-shadow: inset 0 -3px 0 var(--accent);
 }
 
 /* 메뉴 열기 버튼은 좁은 화면에서만 보입니다. */
@@ -94,15 +219,15 @@ h3 { margin-bottom: 10px; font-size: 20px; }
 .content-section {
   margin-bottom: 24px;
   padding: 40px;
-  border: 1px solid #e3e0f3;
+  border: 1px solid var(--line);
   border-radius: 18px;
-  background-color: #fff;
+  background-color: var(--surface);
 }
 
 /* 서비스 소개의 글과 이미지를 가로로 배치하고, 자리가 부족하면 이미지를 다음 줄로 넘깁니다. */
 .about-layout { display: flex; flex-wrap: wrap; align-items: center; gap: 40px; }
 .about-text { flex: 1 1 260px; }
-.about-text p { color: #5e6272; }
+.about-text p { color: var(--muted); }
 
 /* 이미지는 부모 너비에 맞춰 줄어들고, 넓은 화면에서는 420px에서 멈춥니다. */
 .service-image {
@@ -113,7 +238,7 @@ h3 { margin-bottom: 10px; font-size: 20px; }
   border-radius: 14px;
 }
 
-/* 주요 기능 탭 · 탭 버튼을 한 줄로 두고, 자리가 부족하면 다음 줄로 넘깁니다. */
+/* 탭 컴포넌트 · 탭 버튼을 한 줄로 두고, 자리가 부족하면 다음 줄로 넘깁니다. */
 .tabs {
   display: flex;
   flex-wrap: wrap;
@@ -121,34 +246,14 @@ h3 { margin-bottom: 10px; font-size: 20px; }
   margin-bottom: 12px;
 }
 
-.tab {
-  padding: 10px 16px;
-  border: 1px solid #d9d4f5;
-  border-radius: 8px;
-  color: #5e6272;
-  font: inherit;
-  font-weight: 700;
-  background-color: #fff;
-  cursor: pointer;
-}
-.tab:hover { color: #fff; background-color: #5347c4; }
-
-/* 선택된 탭은 주색 글자와 두꺼운 아래 테두리로 구분합니다. */
-.tab.is-active {
-  color: #6a5ae0;
-  border-color: #6a5ae0;
-  border-bottom: 4px solid currentColor;
-  background-color: #fff;
-}
-
 /* 선택된 탭과 연결된 패널 하나만 보입니다. */
 .panel {
   padding: 24px;
-  border: 1px solid #d9d4f5;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background-color: #f4f2ff;
+  background-color: var(--surface-soft);
 }
-.panel p { margin-bottom: 8px; color: #5e6272; }
+.panel p { margin-bottom: 8px; color: var(--muted); }
 .panel[hidden] { display: none; }
 
 /* 입력할 수 있는 키워드를 종류별로 한 줄씩 보여 줍니다. */
@@ -158,6 +263,63 @@ h3 { margin-bottom: 10px; font-size: 20px; }
 /* 이용 방법 목록의 들여쓰기와 줄 간격을 맞춥니다. */
 .steps-list { margin: 0; padding-left: 24px; }
 .steps-list li + li { margin-top: 10px; }
+
+/* 아코디언 컴포넌트 · 질문을 위에서 아래로 같은 간격으로 놓습니다. */
+.accordion {
+  display: grid;
+  gap: 8px;
+  margin-top: 32px;
+}
+
+/* 제목과 모두 펼치기 버튼을 한 줄에 두고, 자리가 부족하면 버튼을 다음 줄로 넘깁니다. */
+.accordion-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.accordion-header h3 { margin: 0; }
+
+.accordion-item {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background-color: var(--surface-soft);
+}
+
+.accordion-title { margin: 0; font-size: 16px; }
+
+.accordion-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 11px;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  background-color: transparent;
+  cursor: pointer;
+}
+.accordion-button:hover { color: var(--lavender-ink); background-color: var(--lavender); }
+
+/* 펼친 상태 · 배경과 왼쪽 선, 오른쪽의 펼치기 · 접기 글로 함께 구분합니다. */
+.accordion-button[aria-expanded="true"] {
+  color: var(--lavender-ink);
+  background-color: var(--lavender);
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+
+.accordion-state { flex: 0 0 auto; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+
+.accordion-panel { padding: 12px 16px 16px; }
+.accordion-panel p { margin: 0; color: var(--muted); }
+.accordion-panel p + p { margin-top: 8px; }
 
 /* 뽑기 설정 · 설정 카드 세 개를 들어갈 수 있는 만큼 한 줄에 배치합니다. */
 .settings-grid {
@@ -169,11 +331,11 @@ h3 { margin-bottom: 10px; font-size: 20px; }
 .interaction-item {
   min-width: 0;
   padding: 24px;
-  border: 1px solid #d9d4f5;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background-color: #f4f2ff;
+  background-color: var(--surface-soft);
 }
-.interaction-item p { color: #5e6272; }
+.interaction-item p { color: var(--muted); }
 
 /* 체크박스는 늘어나지 않고 문구 첫 줄에 맞춥니다. */
 .check-row {
@@ -194,19 +356,19 @@ h3 { margin-bottom: 10px; font-size: 20px; }
   margin: 12px 0 0;
   padding: 12px;
   border-radius: 10px;
-  color: #292a31;
-  background-color: #ecebf2;
+  color: var(--ink);
+  background-color: var(--notice);
 }
 
 #allGamesMessage.is-checked {
-  color: #245c3a;
-  background-color: #e7f7ed;
+  color: var(--success);
+  background-color: var(--success-bg);
   font-weight: 700;
 }
 
 /* 게임 뽑기 · 핵심 행동 영역은 배경색으로 다른 카드와 구분합니다. */
-.pick-section { background-color: #efedff; border-color: #d9d4f5; }
-.pick-section p { margin-bottom: 20px; color: #5e6272; }
+.pick-section { background-color: var(--surface-pick); }
+.pick-section p { margin-bottom: 20px; color: var(--muted); }
 
 .pick-form {
   display: flex;
@@ -217,60 +379,36 @@ h3 { margin-bottom: 10px; font-size: 20px; }
 
 .taste-field { flex: 1; margin: 0; font-weight: 700; }
 
-input[type="text"] {
+/* 입력칸과 선택창이 같은 높이 · 테두리 · 바탕을 사용합니다. */
+input[type="text"],
+.pick-step select {
   display: block;
   width: 100%;
+  min-height: 48px;
   margin-top: 8px;
-  padding: 12px 14px;
-  border: 1px solid #767886;
+  padding: 10px 14px;
+  border: 1px solid var(--field-line);
   border-radius: 8px;
+  color: var(--ink);
   font: inherit;
+  background-color: var(--surface);
   transition: border-color .2s ease, outline-color .2s ease;
 }
+.pick-step select { max-width: 570px; }
+input[type="text"]::placeholder { color: var(--muted); }
+
 /* 입력칸은 마우스로 눌러도 테두리 색이 바뀌고, 외곽선은 위의 :focus-visible 규칙을 따릅니다. */
 input[type="text"]:focus,
 .pick-step select:focus {
-  border-color: #6a5ae0;
+  border-color: var(--accent);
 }
 
 /* 취향 키워드 없이 뽑기를 선택하면 취향 입력창을 사용할 수 없게 표시합니다. */
 #taste:disabled {
-  color: #8b8d9a;
-  background-color: #ecebf2;
+  color: var(--muted);
+  background-color: var(--notice);
   cursor: not-allowed;
 }
-
-/* 링크(a)에 붙여도 버튼과 같은 모양이 되도록 표시 방식과 밑줄을 맞춥니다. */
-.primary-button {
-  display: inline-block;
-  padding: 12px 18px;
-  border: 0;
-  border-radius: 8px;
-  color: #fff;
-  font: inherit;
-  font-weight: 700;
-  text-align: center;
-  text-decoration: none;
-  background-color: #6a5ae0;
-  cursor: pointer;
-  transition: background-color .2s ease, transform .1s ease;
-}
-.primary-button:hover { background-color: #5347c4; }
-.primary-button:active { transform: translateY(1px); }
-
-/* 이전 단계로 돌아가는 버튼은 테두리만 두어 다음 버튼보다 약하게 보이게 합니다. */
-.secondary-button {
-  margin-right: 8px;
-  padding: 12px 18px;
-  border: 1px solid #6a5ae0;
-  border-radius: 8px;
-  color: #6a5ae0;
-  font: inherit;
-  font-weight: 700;
-  background-color: #fff;
-  cursor: pointer;
-}
-.secondary-button:hover { background-color: #ebe8ff; }
 
 /* 게임 뽑기 흐름 · 진행 표시와 현재 단계 하나만 보여 줍니다. */
 #pickProgress { margin-bottom: 12px; }
@@ -280,36 +418,22 @@ input[type="text"]:focus,
 
 .pick-step {
   padding: 24px;
-  border: 1px solid #d9d4f5;
+  border: 1px solid var(--line);
   border-radius: 12px;
-  background-color: #fff;
+  background-color: var(--surface);
 }
 
 .pick-step[hidden],
 #pickFlow[hidden],
-#pickButton[hidden],
 #playersHelp[hidden],
 #recordNotice[hidden],
 #stopReasonField[hidden],
 #recordEmpty[hidden],
-#recordEmptyLink[hidden],
 #recordList[hidden] { display: none; }
 
 .pick-step label { display: block; margin-top: 16px; font-weight: 700; }
 /* 버튼이 세 개 이어져도 서로 붙지 않도록 오른쪽에 간격을 둡니다. */
 .pick-step button { margin-top: 16px; margin-right: 8px; }
-
-.pick-step select {
-  display: block;
-  width: 100%;
-  max-width: 570px;
-  margin-top: 8px;
-  padding: 12px 14px;
-  border: 1px solid #767886;
-  border-radius: 8px;
-  font: inherit;
-  background-color: #fff;
-}
 
 /* 1단계 안내 문구 */
 #pickMessage {
@@ -323,20 +447,20 @@ input[type="text"]:focus,
 #pickMessage.is-error,
 #selectError.is-error,
 #recordSubmitStatus.is-error {
-  color: #a3262e;
-  background-color: #fdecec;
+  color: var(--danger);
+  background-color: var(--danger-bg);
   padding: 12px;
   border-radius: 10px;
   font-weight: 700;
 }
 
 /* 고쳐야 할 입력창과 선택창은 빨간 테두리로 표시합니다. */
-#pickFlow .has-error { border-color: #a3262e; }
+#pickFlow .has-error { border-color: var(--danger); }
 
 /* 완료 단계 · 뽑은 게임을 초록색 상자로 보여 줍니다. */
 #pickResult {
-  color: #245c3a;
-  background-color: #e7f7ed;
+  color: var(--success);
+  background-color: var(--success-bg);
   padding: 12px;
   border-radius: 10px;
   font-weight: 700;
@@ -346,13 +470,13 @@ input[type="text"]:focus,
 #recordNotice {
   padding: 12px;
   border-radius: 10px;
-  color: #292a31;
-  background-color: #ecebf2;
+  color: var(--ink);
+  background-color: var(--notice);
 }
 
 #recordNotice.is-success {
-  color: #245c3a;
-  background-color: #e7f7ed;
+  color: var(--success);
+  background-color: var(--success-bg);
   font-weight: 700;
 }
 
@@ -361,7 +485,7 @@ input[type="text"]:focus,
   min-width: 0;
   margin: 0;
   padding: 12px 16px 16px;
-  border: 1px solid #d9d4f5;
+  border: 1px solid var(--line);
   border-radius: 12px;
 }
 
@@ -375,12 +499,12 @@ input[type="text"]:focus,
   gap: 6px;
   margin-top: 8px;
   padding: 8px 14px;
-  border: 1px solid #d9d4f5;
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background-color: #fff;
+  background-color: var(--surface);
   cursor: pointer;
 }
-.pick-step .rating-option:hover { background-color: #ebe8ff; }
+.pick-step .rating-option:hover { background-color: var(--lavender); }
 
 /* 기록 입력 · 항목 사이 간격을 두고, 필수 항목은 이름 옆에 "필수"를 표시합니다. */
 #recordForm .form-field { margin-top: 16px; }
@@ -389,9 +513,9 @@ input[type="text"]:focus,
   margin-left: 4px;
   padding: 0 6px;
   border-radius: 6px;
-  color: #4a3fc4;
+  color: var(--lavender-ink);
   font-size: 13px;
-  background-color: #ebe8ff;
+  background-color: var(--lavender);
 }
 
 .pick-step .check-row { display: flex; }
@@ -412,22 +536,22 @@ input[type="text"]:focus,
 .pick-step .field-error {
   min-height: 22px;
   margin: 4px 0 0;
-  color: #a3262e;
+  color: var(--danger);
   font-size: 14px;
   font-weight: 700;
 }
 
 /* 성공 · 한 줄 평이 조건을 맞추면 JavaScript가 is-valid를 추가해 초록 테두리와 문구로 알려 줍니다. */
-#reviewField.is-valid input { border-color: #16805d; }
-#reviewField.is-valid #reviewHelp { color: #16805d; font-weight: 700; }
+#reviewField.is-valid input { border-color: var(--success); }
+#reviewField.is-valid #reviewHelp { color: var(--success); font-weight: 700; }
 
 /* 오류 · JavaScript가 is-error를 추가하면 고쳐야 할 칸을 빨간 테두리로 표시합니다. */
 .form-field.is-error input[type="text"],
 .form-field.is-error select {
-  border-color: #a3262e;
-  background-color: #fff8f8;
+  border-color: var(--danger);
+  background-color: var(--danger-bg);
 }
-.rating-field.is-error { border-color: #a3262e; }
+.rating-field.is-error { border-color: var(--danger); }
 
 /* 제출 안내 · 저장 중에는 보라색 상자로 보여 주고, 검사 실패·저장 실패는 위의 빨간 상자를 사용합니다. */
 #recordSubmitStatus { margin: 16px 0 0; font-weight: 700; }
@@ -435,21 +559,8 @@ input[type="text"]:focus,
 #recordSubmitStatus.is-loading {
   padding: 12px;
   border-radius: 10px;
-  color: #3d338f;
-  background-color: #ebe8ff;
-}
-
-/* 저장 중에는 버튼을 누를 수 없도록 회색으로 바꿉니다. */
-.primary-button:disabled {
-  background-color: #9a98a8;
-  cursor: not-allowed;
-}
-
-.secondary-button:disabled {
-  color: #9a98a8;
-  border-color: #c9c8d3;
-  background-color: #fff;
-  cursor: not-allowed;
+  color: var(--lavender-ink);
+  background-color: var(--lavender);
 }
 
 /* 기록 필터 · 버튼을 한 줄에 두고, 자리가 부족하면 다음 줄로 넘깁니다. */
@@ -460,128 +571,137 @@ input[type="text"]:focus,
   margin-bottom: 16px;
 }
 
-.filter-button {
-  padding: 8px 16px;
-  border: 1px solid #d9d4f5;
-  border-radius: 999px;
-  color: #5e6272;
-  font: inherit;
-  font-weight: 700;
-  background-color: #fff;
-  cursor: pointer;
-}
-.filter-button:hover { color: #4a3fc4; background-color: #ebe8ff; }
-
-/* 선택한 필터 · JavaScript가 is-active와 aria-pressed="true"를 함께 붙이면 주색으로 채웁니다. */
-.filter-button.is-active {
-  color: #fff;
-  border-color: #6a5ae0;
-  background-color: #6a5ae0;
-}
-
-/* 선택 상태 · 색만으로 구분하지 않도록 현재 메뉴·선택한 탭·선택한 필터에 굵은 글씨와 밑줄을 함께 표시합니다. */
-.site-nav a[aria-current="page"],
-.tab[aria-selected="true"],
-.filter-button[aria-pressed="true"] {
-  font-weight: 800;
-  text-decoration: underline;
-  text-underline-offset: 6px;
-}
+/* 필터는 탭과 모양을 나누기 위해 양쪽 끝을 둥글게 합니다. */
+.filter-button { border-radius: 999px; }
 
 /* 내 게임 기록 · 기록 카드를 들어갈 수 있는 만큼 한 줄에 배치합니다. */
 #recordStatus { font-weight: 700; }
 
 .record-empty {
   padding: 24px;
-  border: 1px dashed #bfc1d1;
+  border: 1px dashed var(--field-line);
   border-radius: 12px;
 }
-.record-empty p { color: #5e6272; }
+.record-empty p { color: var(--muted); }
 
 .record-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.record-item {
+/* 카드 컴포넌트 · 모든 기록 카드가 같은 크기 · 간격 · 배치를 사용합니다. */
+.record-card {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   padding: 20px;
-  border: 1px solid #d9d4f5;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
   border-radius: 12px;
-  background-color: #f4f2ff;
+  background-color: var(--surface-soft);
 }
-.record-item p { margin-bottom: 8px; color: #5e6272; }
-.record-item .record-rating { color: #6a5ae0; font-weight: 700; }
-.record-item .record-stop { color: #8a4b00; font-size: 14px; font-weight: 700; }
-.record-item button { margin-top: 4px; }
+.record-card p { margin-bottom: 8px; color: var(--muted); }
+.record-card .record-rating { color: var(--accent); font-weight: 700; }
+.record-card .record-review { margin-bottom: 16px; overflow-wrap: anywhere; }
+
+/* 다시 하지 않을 게임 · 윗선과 배경을 바꾸고, 라벨의 글로도 상태를 알려 줍니다. */
+.record-card.is-stopped {
+  border-top-color: var(--muted);
+  background-color: var(--notice);
+}
+.record-card.is-stopped .record-rating { color: var(--muted); }
+
+/* 상태 라벨과 날짜를 양쪽에 두고, 자리가 부족하면 날짜를 다음 줄로 넘깁니다. */
+.record-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  margin-bottom: 12px;
+}
+
+.record-state {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  color: var(--lavender-ink);
+  font-size: 13px;
+  font-weight: 800;
+  background-color: var(--lavender);
+}
+.is-stopped .record-state {
+  color: var(--muted);
+  background-color: var(--surface);
+}
+
+.record-date { color: var(--muted); font-size: 13px; }
+
+/* 카드 높이가 달라도 버튼은 카드 아래쪽에 맞춥니다. */
+.record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+.record-actions .button {
+  flex: 1 1 auto;
+  padding: 7px 12px;
+  font-size: 14px;
+}
+
+/* 모달 컴포넌트 · 화면보다 커지지 않게 폭을 정하고 안쪽 여백은 modal-inner가 맡습니다. */
+.modal {
+  width: calc(100% - 32px);
+  max-width: 480px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  color: var(--ink);
+  word-break: keep-all;
+  background-color: var(--surface);
+  box-shadow: var(--shadow);
+}
+.modal::backdrop { background-color: rgba(20, 20, 30, .6); }
+
+.modal-inner { padding: 24px; }
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.modal-title { margin: 6px 0 0; font-size: 22px; overflow-wrap: anywhere; }
+
+.modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+/* 기록 자세히 보기 · 항목 이름과 값을 두 열로 맞춥니다. */
+.detail-list {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 10px 16px;
+  margin: 0;
+}
+.detail-label { color: var(--muted); font-weight: 700; }
+.detail-value { margin: 0; overflow-wrap: anywhere; }
 
 /* 페이지 하단 정보는 작고 연하게 둡니다. */
-.site-footer { padding-top: 16px; padding-bottom: 40px; color: #5e6272; font-size: 14px; }
+.site-footer { padding-top: 16px; padding-bottom: 40px; color: var(--muted); font-size: 14px; }
 .site-footer p { margin: 0; }
-
-/* 테마 버튼을 누르면 body에 dark 클래스가 붙어 어두운 화면으로 바뀝니다. */
-body.dark {
-  color: #f4f4f8;
-  background-color: #20212a;
-}
-
-body.dark p { color: #d8d8e2; }
-body.dark .eyebrow { color: #b9b1f2; }
-
-/* 어두운 배경에서는 진한 보라색 외곽선의 대비가 낮아지므로 밝은 보라색으로 바꿉니다. */
-body.dark :focus-visible { outline-color: #b9b1f2; }
-
-body.dark .content-section {
-  border-color: #50515f;
-  background-color: #2d2e38;
-}
-body.dark .pick-section { background-color: #34304a; }
-
-body.dark .panel,
-body.dark .interaction-item,
-body.dark .pick-step,
-body.dark .tab,
-body.dark .record-item,
-body.dark .pick-step .rating-option {
-  border-color: #50515f;
-  background-color: #262731;
-}
-
-body.dark .rating-field,
-body.dark .record-empty { border-color: #50515f; }
-body.dark .record-item .record-rating { color: #b9b1f2; }
-body.dark .record-item .record-stop { color: #ffc58a; }
-
-/* 어두운 화면에서도 오류·성공 문구와 오류 테두리가 잘 보이도록 밝은 색으로 바꿉니다. */
-body.dark .pick-step .field-error { color: #ff9ea4; }
-body.dark #reviewField.is-valid #reviewHelp { color: #7fd8a4; }
-body.dark .rating-field.is-error { border-color: #ff9ea4; }
-
-body.dark .tab { color: #d8d8e2; }
-body.dark .tab:hover { color: #fff; background-color: #5347c4; }
-body.dark .tab.is-active {
-  color: #b9b1f2;
-  border-color: #b9b1f2;
-  background-color: #262731;
-}
-
-body.dark .site-nav a { border-color: #50515f; }
-
-body.dark .filter-button {
-  color: #d8d8e2;
-  border-color: #50515f;
-  background-color: #262731;
-}
-body.dark .filter-button:hover { color: #fff; background-color: #5347c4; }
-body.dark .filter-button.is-active {
-  color: #fff;
-  border-color: #6a5ae0;
-  background-color: #6a5ae0;
-}
 
 /* 웹페이지가 표시되는 가로 폭이 768px 이하일 때만 적용 */
 @media (max-width: 768px) {
@@ -619,7 +739,7 @@ body.dark .filter-button.is-active {
 
   .site-nav a {
     padding: 8px 14px;
-    border: 1px solid #d9d4f5;
+    border: 1px solid var(--line);
   }
 
   .about-layout { gap: 24px; }
@@ -632,7 +752,7 @@ body.dark .filter-button.is-active {
 
   .tab {
     width: 100%;
-    text-align: left;
+    justify-content: flex-start;
   }
 
   /* 설정 카드를 한 열로 고정 */
@@ -648,13 +768,8 @@ body.dark .filter-button.is-active {
     align-items: stretch;
   }
 
-  input[type="text"],
-  .primary-button {
+  .button-primary {
     width: 100%;
-  }
-
-  .primary-button {
-    min-height: 48px;
   }
 
   /* 게임 뽑기 단계의 버튼을 한 열로 배치 */
@@ -665,13 +780,24 @@ body.dark .filter-button.is-active {
     margin: 8px 0 0;
   }
 
-  /* 기록 카드를 한 열로 고정하고, 삭제 버튼을 카드 너비에 맞춤 */
+  /* 기록 카드를 한 열로 고정 */
   .record-list {
     grid-template-columns: 1fr;
   }
 
   .record-empty,
-  .record-item { padding: 16px; }
+  .record-card { padding: 16px; }
 
-  .record-item button { width: 100%; }
+  /* 모달이 화면 대부분을 차지하므로, 열려 있는 동안 뒤 화면이 함께 스크롤되지 않게 함 */
+  body.is-modal-open { overflow: hidden; }
+
+  /* 모달의 버튼을 같은 너비로 나누고, 항목 이름과 값을 위아래로 배치 */
+  .modal-inner { padding: 20px; }
+  .modal-actions .button { flex: 1 1 120px; }
+
+  .detail-list {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .detail-value { margin-bottom: 10px; }
 }
