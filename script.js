@@ -247,8 +247,12 @@ const tasteGuide = pickMessage.textContent;
 // 확인 단계에서 정한 후보 목록입니다. 완료와 다시 뽑기에서 사용합니다.
 let pickCandidates = [];
 
-// 현재 단계만 보여 주고 진행 표시를 바꿉니다.
-function showPickStep(step) {
+// 지금 보고 있는 단계입니다. 뽑기를 시작하기 전이거나 기록 저장을 마쳤으면 0입니다.
+let currentStep = 0;
+
+// 현재 단계만 보여 주고 진행 표시를 바꿉니다. 단계를 옮길 때마다 작성 상태도 임시 보관합니다.
+// 복구할 때처럼 다시 보관할 필요가 없으면 save에 false를 넣습니다.
+function showPickStep(step, save = true) {
   pickSteps.forEach((item) => {
     item.hidden = Number(item.dataset.step) !== step;
   });
@@ -256,6 +260,14 @@ function showPickStep(step) {
   pickProgress.textContent = step <= 3
     ? `${step} / 3 · ${stepNames[step - 1]}`
     : stepNames[step - 1];
+
+  currentStep = step;
+  // 완료 단계에는 처음부터 다시 하기 버튼이 있으므로 같은 일을 하는 버튼은 숨깁니다.
+  draftDiscard.hidden = !isDraftRestored || step === 4;
+
+  if (save) {
+    saveDraft();
+  }
 }
 
 // 1·2단계에서 입력·선택한 조건을 키워드 하나로 모읍니다. 상관없음은 빈 값으로 둡니다.
@@ -270,12 +282,21 @@ function getCondition() {
 // 완료 화면에서 뽑은 게임입니다. 기록할 때 사용합니다.
 let currentGame = "";
 
-// 확인한 후보 중에서 하나를 뽑아 완료 화면에 보여 줍니다.
-function showPickResult() {
+// 확인 단계 · 조건에 맞는 후보를 찾고, 입력·선택한 값과 후보 수를 보여 줍니다.
+function updatePickSummary() {
+  const taste = allGamesCheck.checked ? "키워드 없이 뽑기" : tasteInput.value.trim();
+
+  pickCandidates = findCandidates(getCondition());
+  pickSummary.textContent =
+    `키워드: ${taste} · 인원: ${playersSelect.value} · 플레이 시간: ${playTimeSelect.value} → 조건에 맞는 게임 ${pickCandidates.length}개 중에서 뽑습니다.`;
+}
+
+// 뽑은 게임을 완료 화면에 보여 줍니다.
+function showPickResult(game) {
   const nickname = nicknameInput.value.trim();
   const greeting = nickname === "" ? "" : `${nickname}님, `;
 
-  currentGame = pickRandomGame(pickCandidates);
+  currentGame = game;
   pickResult.textContent = `${greeting}오늘의 게임은 「${currentGame}」입니다!`;
   showSavedRecord();
 }
@@ -350,12 +371,7 @@ document.querySelector("#pickNext2").addEventListener("click", () => {
   playersSelect.classList.remove("has-error");
   playersSelect.removeAttribute("aria-invalid");
 
-  // 확인 단계에 입력·선택한 값과 후보 수를 보여 줍니다.
-  pickCandidates = candidates;
-  const taste = allGamesCheck.checked ? "키워드 없이 뽑기" : tasteInput.value.trim();
-  pickSummary.textContent =
-    `키워드: ${taste} · 인원: ${playersSelect.value} · 플레이 시간: ${playTimeSelect.value} → 조건에 맞는 게임 ${candidates.length}개 중에서 뽑습니다.`;
-
+  updatePickSummary();
   showPickStep(3);
   document.querySelector("#pickComplete").focus();
 });
@@ -373,15 +389,20 @@ document.querySelector("#pickBack3").addEventListener("click", () => {
 
 // 완료 · 확인한 조건으로 게임을 뽑고, 같은 조건으로 다시 뽑을 수 있습니다.
 document.querySelector("#pickComplete").addEventListener("click", () => {
-  showPickResult();
+  showPickResult(pickRandomGame(pickCandidates));
   showPickStep(4);
   document.querySelector("#pickAgain").focus();
 });
 
-document.querySelector("#pickAgain").addEventListener("click", showPickResult);
+document.querySelector("#pickAgain").addEventListener("click", () => {
+  showPickResult(pickRandomGame(pickCandidates));
+  showPickStep(4);
+});
 
-// 다시 시작 · 입력·선택·오류·진행 상태를 모두 처음으로 돌립니다.
-document.querySelector("#pickRestart").addEventListener("click", () => {
+// 다시 시작 · 입력·선택·오류·진행 상태를 모두 처음으로 돌리고, 임시 보관한 내용도 지웁니다.
+// 완료 화면의 처음부터 다시 하기와 복구 안내의 처음부터 입력하기가 함께 씁니다.
+function resetPickFlow() {
+  clearDraft();
   tasteInput.value = "";
   playersSelect.value = "";
   playTimeSelect.value = "상관없음";
@@ -410,12 +431,16 @@ document.querySelector("#pickRestart").addEventListener("click", () => {
   setRecordNotice("", false);
 
   showPickStep(1);
+  draftStatus.textContent = "처음부터 입력할 수 있습니다.";
   tasteInput.focus();
-});
+}
+
+document.querySelector("#pickRestart").addEventListener("click", resetPickFlow);
 
 
 // 뽑은 게임 기록에서 사용할 요소를 찾습니다.
 const recordNotice = document.querySelector("#recordNotice");
+const recordView = document.querySelector("#recordView");
 const recordOpen = document.querySelector("#recordOpen");
 const recordTarget = document.querySelector("#recordTarget");
 const recordGuide = document.querySelector("#recordGuide");
@@ -498,6 +523,8 @@ function setRecordNotice(text, isSuccess) {
   recordNotice.textContent = text;
   recordNotice.hidden = text === "";
   recordNotice.classList.toggle("is-success", isSuccess);
+  // 내 게임 기록으로 가는 링크는 저장에 성공했을 때만 보여 줍니다.
+  recordView.hidden = true;
 }
 
 // 지금 뽑은 게임이 기록에 있는지에 따라 버튼과 안내 문구를 바꿉니다.
@@ -534,6 +561,7 @@ function setSubmitState(state, message) {
   submitState = state;
   recordSave.disabled = loading;
   recordCancel.disabled = loading;
+  draftDiscard.disabled = loading;
   recordForm.setAttribute("aria-busy", String(loading));
 
   if (loading) {
@@ -950,15 +978,21 @@ function saveRecord(data) {
       return;
     }
 
-    // 성공 · 기록 목록을 다시 그리고 완료 화면으로 돌아가 저장 결과와 다음 행동을 안내합니다.
+    // 성공 · 임시 보관한 내용을 지우고, 기록 목록을 다시 그린 뒤 완료 화면에서 저장 결과와 다음 행동을 안내합니다.
     records = nextRecords;
+    clearDraft();
     renderRecords();
     resetRecordForm();
     setRecordNotice(saved === null
       ? `「${newRecord.name}」 기록을 저장했습니다. (별점 ${newRecord.rating}점) 아래 내 게임 기록에서 확인할 수 있습니다.`
       : `「${newRecord.name}」 기록을 별점 ${newRecord.rating}점으로 고쳤습니다. 아래 내 게임 기록에 반영했습니다.`, true);
-    showPickStep(4);
+    // 저장한 카드는 화면 아래에 있으므로 바로 확인하러 갈 수 있는 링크를 함께 보여 줍니다.
+    recordView.hidden = false;
+    showPickStep(4, false);
+    currentStep = 0;
     document.querySelector("#pickAgain").focus();
+    // 기록 폼이 닫히며 화면이 짧아져도 저장 완료 안내가 화면 밖으로 나가지 않게 합니다.
+    recordNotice.scrollIntoView({ block: "center" });
   }, 800);
 }
 
@@ -1044,8 +1078,189 @@ recordCancel.addEventListener("click", () => {
   recordOpen.focus();
 });
 
-// 페이지를 열 때 브라우저에 저장된 기록을 내 게임 기록에 보여 줍니다.
+
+// 작성 중인 뽑기 조건과 기록은 현재 탭의 저장 공간(sessionStorage)에 이 이름으로 임시 보관합니다.
+// 저장을 마친 기록은 localStorage에 따로 남으므로, 임시값을 지워도 내 게임 기록은 그대로입니다.
+const draftKey = "gamepick-draft-v1";
+const draftStatus = document.querySelector("#draftStatus");
+const draftDiscard = document.querySelector("#draftDiscard");
+const discardDialog = document.querySelector("#discardDialog");
+
+// 새로고침한 뒤 불러온 내용을 이어서 작성하고 있으면 true입니다.
+let isDraftRestored = false;
+
+// 입력값과 선택값에 뽑은 게임과 현재 단계를 더해 객체 하나로 모읍니다.
+function getDraftValues() {
+  return {
+    step: currentStep,
+    taste: tasteInput.value,
+    pickAll: allGamesCheck.checked,
+    nickname: nicknameInput.value,
+    players: playersSelect.value,
+    playTime: playTimeSelect.value,
+    game: currentGame,
+    rating: new FormData(recordForm).get("rating"),
+    review: recordReview.value,
+    replayStop: replayStop.checked,
+    stopReason: stopReason.value
+  };
+}
+
+// 뽑기 조건을 하나라도 입력했는지 확인합니다.
+function hasDraftInput(draft) {
+  return Boolean(draft.taste.trim() || draft.pickAll ||
+    draft.players || draft.playTime !== "상관없음");
+}
+
+// 임시 보관한 내용과 복구 안내를 지웁니다.
+function clearDraft() {
+  try {
+    sessionStorage.removeItem(draftKey);
+  } catch (error) {
+    // 저장 공간을 쓸 수 없으면 지울 임시값도 없으므로 안내만 지웁니다.
+  }
+  isDraftRestored = false;
+  draftDiscard.hidden = true;
+  draftStatus.textContent = "";
+}
+
+// 입력하거나 고르거나 단계를 옮길 때 임시 보관합니다. 아무것도 입력하지 않았으면 보관하지 않고,
+// 첫 글자를 입력할 때 안내 상자가 생기며 입력칸이 밀리지 않도록 안내만 먼저 보여 줍니다.
+function saveDraft() {
+  if (currentStep === 0) {
+    return;
+  }
+
+  const draft = getDraftValues();
+
+  if (!hasDraftInput(draft)) {
+    clearDraft();
+    draftStatus.textContent = "입력하는 내용은 이 탭에 임시 보관합니다.";
+    return;
+  }
+
+  let message = "입력한 내용을 임시 보관했습니다. 이 탭을 새로고침해도 이어서 할 수 있습니다.";
+
+  try {
+    sessionStorage.setItem(draftKey, JSON.stringify(draft));
+  } catch (error) {
+    message = "입력한 내용을 임시 보관하지 못했습니다. 새로고침하면 입력한 내용이 사라질 수 있습니다.";
+  }
+
+  // 같은 안내를 글자를 입력할 때마다 다시 읽어 주지 않도록 문구가 다를 때만 바꿉니다.
+  if (draftStatus.textContent !== message) {
+    draftStatus.textContent = message;
+  }
+}
+
+// 뽑기 흐름 안의 입력과, 결과에 쓰이는 뽑기 설정(닉네임 · 키워드 없이 뽑기)이 바뀔 때 보관합니다.
+[pickFlow, nicknameInput, allGamesCheck].forEach((element) => {
+  element.addEventListener("input", saveDraft);
+  element.addEventListener("change", saveDraft);
+});
+
+// 보관한 내용을 읽습니다. 없거나 읽을 수 없으면 null을 돌려주어 처음 화면으로 시작합니다.
+function readDraft() {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(draftKey));
+
+    if (!draft || typeof draft.taste !== "string") {
+      return null;
+    }
+    return draft;
+  } catch (error) {
+    return null;
+  }
+}
+
+// 선택 목록에 있는 값이면 그 값을, 없는 값이면 첫 항목을 고릅니다.
+function setSelectValue(select, value) {
+  select.value = value;
+
+  if (select.selectedIndex === -1) {
+    select.selectedIndex = 0;
+  }
+}
+
+// 복구한 값으로 열 수 있는 단계를 정합니다. 앞 단계의 값이 조건에 맞지 않으면 그 단계를 엽니다.
+function getDraftStep(draft) {
+  const taste = tasteInput.value.trim();
+  const hasTaste = allGamesCheck.checked || (taste !== "" && findCandidates(taste).length > 0);
+  const hasPlayers = playersSelect.value !== "" && pickCandidates.length > 0;
+  const hasGame = games.some((game) => game.name === draft.game);
+  const validStep = Number.isInteger(draft.step) && draft.step >= 1 && draft.step <= 5;
+
+  if (!validStep || !hasTaste) {
+    return 1;
+  }
+  if (!hasPlayers) {
+    return Math.min(draft.step, 2);
+  }
+  return hasGame ? draft.step : Math.min(draft.step, 3);
+}
+
+// 새로고침 뒤 복구 · 값을 먼저 채우고 글자 수 · 요약 · 결과를 맞춘 다음, 작성하던 단계를 엽니다.
+function restoreDraft() {
+  const draft = readDraft();
+
+  if (!draft) {
+    return;
+  }
+
+  tasteInput.value = draft.taste;
+  allGamesCheck.checked = draft.pickAll === true;
+  handleAllGamesChange();
+  nicknameInput.value = String(draft.nickname || "").slice(0, 10);
+  handleNicknameInput();
+  setSelectValue(playersSelect, draft.players);
+  setSelectValue(playTimeSelect, draft.playTime);
+  playersHelp.hidden = playersSelect.value !== "함께";
+  updatePickSummary();
+
+  const step = getDraftStep(draft);
+
+  if (step >= 4) {
+    showPickResult(draft.game);
+  }
+
+  if (step === 5) {
+    ratingInputs.forEach((input) => {
+      input.checked = input.value === draft.rating;
+    });
+    recordReview.value = String(draft.review || "").slice(0, reviewLimit);
+    replayStop.checked = draft.replayStop === true;
+    setSelectValue(stopReason, draft.stopReason);
+    updateReviewState();
+    updateStopReasonField();
+    setSubmitState("idle", "");
+  }
+
+  isDraftRestored = true;
+  pickFlow.hidden = false;
+  pickButton.hidden = true;
+  showPickStep(step, false);
+  draftStatus.textContent = `입력하던 내용을 불러왔습니다. ${stepNames[step - 1]} 단계부터 이어서 할 수 있습니다.`;
+
+  // 새로고침하면 화면이 맨 위로 가므로, 주소를 #pick으로 바꿔 작성하던 영역을 보여 줍니다.
+  window.location.replace("#pick");
+}
+
+// 처음부터 입력하기 · 실수로 눌러 입력이 사라지지 않도록 확인 모달을 먼저 엽니다. 기록을 저장하는 중에는 누를 수 없습니다.
+draftDiscard.addEventListener("click", () => {
+  if (submitState === "loading") {
+    return;
+  }
+  openModal(discardDialog);
+});
+
+document.querySelector("#discardConfirm").addEventListener("click", () => {
+  discardDialog.close();
+  resetPickFlow();
+});
+
+// 페이지를 열 때 브라우저에 저장된 기록을 내 게임 기록에 보여 주고, 작성하던 내용이 있으면 복구합니다.
 renderRecords();
+restoreDraft();
 
 
 // 주요 메뉴와 모바일 메뉴 버튼을 찾습니다.

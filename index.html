@@ -224,6 +224,11 @@
             <p>취향 키워드를 입력하고 인원·플레이 시간을 고르면 조건에 맞는 게임 중 하나를 뽑아드립니다.</p>
             <button id="pickButton" class="button button-primary" type="button">게임 뽑기 시작하기</button>
 
+            <div class="draft-notice">
+                <p id="draftStatus" role="status" aria-live="polite"></p>
+                <button id="draftDiscard" class="button button-secondary" type="button" hidden>처음부터 입력하기</button>
+            </div>
+
             <div id="pickFlow" hidden>
                 <p id="pickProgress" aria-live="polite">1 / 3 · 취향 입력</p>
 
@@ -281,6 +286,7 @@
                     <p id="pickResult"></p>
                     <p>마음에 들면 바로 플레이하고, 아니면 같은 조건으로 다시 뽑아 보세요. 해 본 게임은 별점과 한 줄 평으로 기록해 둘 수 있습니다.</p>
                     <p id="recordNotice" aria-live="polite" hidden></p>
+                    <p id="recordView" hidden><a href="#records">내 게임 기록으로 이동</a></p>
                     <button id="pickRestart" class="button button-secondary" type="button">처음부터 다시 하기</button>
                     <button id="pickAgain" class="button button-primary" type="button">같은 조건으로 다시 뽑기</button>
                     <button id="recordOpen" class="button button-primary" type="button">이 게임 기록하기</button>
@@ -407,6 +413,21 @@
             <div class="modal-actions">
                 <button class="button button-secondary" type="button" data-modal-close autofocus>취소</button>
                 <button id="deleteConfirm" class="button button-danger" type="button">삭제하기</button>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog id="discardDialog" class="modal" aria-labelledby="discardDialogTitle" aria-describedby="discardDialogText">
+        <div class="modal-inner">
+            <div class="modal-header">
+                <h2 id="discardDialogTitle" class="modal-title">처음부터 입력할까요?</h2>
+                <button class="button button-secondary icon-button" type="button"
+                    aria-label="처음부터 입력 확인 창 닫기" data-modal-close>×</button>
+            </div>
+            <p id="discardDialogText">입력하던 조건과 기록이 지워지고 되돌릴 수 없습니다. 내 게임 기록에 저장한 기록은 그대로 남습니다.</p>
+            <div class="modal-actions">
+                <button class="button button-secondary" type="button" data-modal-close autofocus>취소</button>
+                <button id="discardConfirm" class="button button-danger" type="button">지우고 처음부터 입력하기</button>
             </div>
         </div>
     </dialog>

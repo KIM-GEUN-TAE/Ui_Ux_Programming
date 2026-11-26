@@ -410,6 +410,22 @@ input[type="text"]:focus,
   cursor: not-allowed;
 }
 
+/* 복구 안내 · 안내 문장이 비어 있으면 테두리와 여백도 함께 없앱니다. */
+.draft-notice {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background-color: var(--surface-soft);
+}
+.draft-notice p { margin: 0; }
+.draft-notice .button { flex: 0 0 auto; }
+.draft-notice:has(p:empty) { margin-bottom: 0; padding: 0; border: 0; }
+
 /* 게임 뽑기 흐름 · 진행 표시와 현재 단계 하나만 보여 줍니다. */
 #pickProgress { margin-bottom: 12px; }
 #pickProgress,
@@ -478,6 +494,14 @@ input[type="text"]:focus,
   color: var(--success);
   background-color: var(--success-bg);
   font-weight: 700;
+}
+
+/* 저장 완료 안내 아래의 내 게임 기록 링크 */
+#recordView { margin-top: -8px; }
+#recordView a {
+  color: var(--accent);
+  font-weight: 700;
+  text-underline-offset: 4px;
 }
 
 /* 기록 단계 · 별점 1~5점을 한 줄에 두고, 자리가 부족하면 다음 줄로 넘깁니다. */
@@ -771,6 +795,10 @@ input[type="text"]:focus,
   .button-primary {
     width: 100%;
   }
+
+  /* 복구 안내의 문장과 버튼을 위아래로 배치 */
+  .draft-notice { flex-wrap: wrap; }
+  .draft-notice .button { width: 100%; }
 
   /* 게임 뽑기 단계의 버튼을 한 열로 배치 */
   .pick-step { padding: 16px; }
