@@ -981,7 +981,8 @@ function saveRecord(data) {
     // 성공 · 임시 보관한 내용을 지우고, 기록 목록을 다시 그린 뒤 완료 화면에서 저장 결과와 다음 행동을 안내합니다.
     records = nextRecords;
     clearDraft();
-    renderRecords();
+    // 다른 보기를 골라 둔 상태에서도 새 카드가 보이도록 목록을 전체로 바꿉니다.
+    selectFilter("all");
     resetRecordForm();
     setRecordNotice(saved === null
       ? `「${newRecord.name}」 기록을 저장했습니다. (별점 ${newRecord.rating}점) 아래 내 게임 기록에서 확인할 수 있습니다.`
