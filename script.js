@@ -39,6 +39,8 @@ const pickForm = document.querySelector("#pick-form");
 const tasteInput = document.querySelector("#taste");
 const pickButton = document.querySelector("#pickButton");
 const pickMessage = document.querySelector("#pickMessage");
+const keywordButtons = document.querySelectorAll(".keyword-button");
+const startButton = document.querySelector("#startButton");
 
 // 요소가 보이면 선택 성공, null이면 HTML id를 다시 확인합니다.
 console.log(pickForm, tasteInput, pickButton, pickMessage);
@@ -48,16 +50,16 @@ console.log(typeof tasteInput.value);    // string
 console.log(typeof games.length);        // number
 console.log(typeof pickButton.disabled); // boolean
 
-// 입력한 키워드가 모두 tags에 들어 있는 게임만 후보로 모읍니다.
+// 입력한 키워드가 모두 tags에 들어 있는 게임만 후보로 모읍니다. rpg처럼 소문자로 써도 찾습니다.
 function findCandidates(taste) {
-  const keywords = taste.replaceAll(",", " ").split(" ");
+  const keywords = taste.toUpperCase().replaceAll(",", " ").split(" ");
   const candidates = [];
 
   games.forEach(function (game) {
     let matched = true;
 
     keywords.forEach(function (keyword) {
-      if (!game.tags.includes(keyword)) {
+      if (!game.tags.toUpperCase().includes(keyword)) {
         matched = false;
       }
     });
@@ -103,6 +105,9 @@ function handleAllGamesChange() {
   const pickAll = allGamesCheck.checked;
 
   tasteInput.disabled = pickAll;
+  keywordButtons.forEach((button) => {
+    button.disabled = pickAll;
+  });
   allGamesMessage.textContent = pickAll
     ? "취향 키워드 없이 인원·플레이 시간만으로 뽑습니다."
     : "입력한 취향 키워드가 모두 들어간 게임 중에서 뽑습니다.";
@@ -310,6 +315,71 @@ pickButton.addEventListener("click", () => {
   (tasteInput.disabled ? pickNext1 : tasteInput).focus();
 });
 
+// 첫 화면의 시작 버튼 · 게임 뽑기 영역으로 이동해 1단계를 바로 엽니다.
+// 하던 뽑기가 있으면 값을 그대로 두고 이동만 하고, 기록 저장까지 마쳤으면 새 뽑기를 시작합니다.
+startButton.addEventListener("click", () => {
+  window.location.hash = "#pick";
+
+  if (pickFlow.hidden) {
+    pickButton.click();
+  } else if (currentStep === 0) {
+    resetPickFlow();
+  }
+  document.querySelector("#pick").scrollIntoView();
+});
+
+// 입력창의 글을 키워드 목록으로 나눕니다. rpg는 버튼 글자와 같은 RPG로 바꿉니다.
+function getKeywords() {
+  return tasteInput.value.toUpperCase().replaceAll(",", " ").split(" ").filter((keyword) => keyword !== "");
+}
+
+// 입력창에 들어 있는 키워드의 버튼만 선택 표시합니다.
+function updateKeywordButtons() {
+  const keywords = getKeywords();
+
+  keywordButtons.forEach((button) => {
+    const selected = keywords.includes(button.textContent);
+    button.classList.toggle("is-active", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+}
+
+// 1단계의 오류 표시를 지우고 처음 안내 문구로 되돌립니다.
+function clearTasteError() {
+  pickMessage.textContent = tasteGuide;
+  pickMessage.classList.remove("is-error");
+  tasteInput.classList.remove("has-error");
+  tasteInput.removeAttribute("aria-invalid");
+}
+
+// 키워드를 고치면 오류를 지우고 버튼의 선택 표시를 맞춥니다.
+tasteInput.addEventListener("input", () => {
+  clearTasteError();
+  updateKeywordButtons();
+});
+
+// 키워드 버튼 · 누르면 입력창에 넣고 다시 누르면 뺀 뒤, 맞는 게임이 몇 개인지 알려 줍니다.
+keywordButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    const keyword = button.textContent;
+    const keywords = getKeywords();
+    const nextKeywords = keywords.includes(keyword)
+      ? keywords.filter((item) => item !== keyword)
+      : [...keywords, keyword];
+
+    tasteInput.value = nextKeywords.join(", ");
+    // 직접 입력했을 때와 똑같이 오류 해제 · 선택 표시 · 임시 보관이 되도록 input 이벤트를 알립니다.
+    tasteInput.dispatchEvent(new Event("input", { bubbles: true }));
+
+    if (nextKeywords.length > 0) {
+      const count = findCandidates(tasteInput.value).length;
+      pickMessage.textContent = count > 0
+        ? `고른 키워드에 맞는 게임이 ${count}개 있습니다.`
+        : "고른 키워드가 모두 들어간 게임이 없습니다. 키워드를 하나 빼 보세요.";
+    }
+  });
+});
+
 // 1단계 · 키워드가 비었거나 맞는 게임이 없으면 같은 단계에서 고치게 합니다.
 pickForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -321,20 +391,19 @@ pickForm.addEventListener("submit", (event) => {
 
   if (missingTaste || noGame) {
     pickMessage.textContent = missingTaste
-      ? "취향 키워드를 입력해 주세요. (예: 힐링, RPG)"
-      : `'${taste}' 키워드가 모두 들어간 게임이 없습니다. 키워드를 줄이거나 주요 기능의 취향 고르기 탭에 있는 키워드로 바꿔 주세요.`;
+      ? "취향 키워드를 입력해 주세요. 위의 키워드 버튼을 눌러도 됩니다."
+      : `'${taste}' 키워드가 모두 들어간 게임이 없습니다. 키워드를 줄이거나 위의 키워드 버튼에서 골라 주세요.`;
     pickMessage.classList.add("is-error");
     tasteInput.classList.add("has-error");
     // 빨간 테두리(색)만으로는 화면 낭독기가 알 수 없으므로 aria-invalid로도 오류를 알립니다.
     tasteInput.setAttribute("aria-invalid", "true");
     tasteInput.focus();
+    // 작은 화면에서도 오류 문장이 화면 안에 보이게 합니다.
+    pickMessage.scrollIntoView({ block: "nearest" });
     return;
   }
 
-  pickMessage.textContent = tasteGuide;
-  pickMessage.classList.remove("is-error");
-  tasteInput.classList.remove("has-error");
-  tasteInput.removeAttribute("aria-invalid");
+  clearTasteError();
   showPickStep(2);
   playersSelect.focus();
 });
@@ -394,8 +463,16 @@ document.querySelector("#pickComplete").addEventListener("click", () => {
   document.querySelector("#pickAgain").focus();
 });
 
+// 다시 뽑기 · 방금 나온 게임을 뺀 후보에서 뽑고, 남은 후보가 없으면 조건을 바꾸라고 안내합니다.
 document.querySelector("#pickAgain").addEventListener("click", () => {
-  showPickResult(pickRandomGame(pickCandidates));
+  const others = pickCandidates.filter((name) => name !== currentGame);
+
+  if (others.length === 0) {
+    setRecordNotice(`이 조건에 맞는 게임은 「${currentGame}」 하나뿐입니다. 다른 게임을 뽑으려면 처음부터 다시 하기를 눌러 조건을 바꿔 주세요.`, false);
+    return;
+  }
+
+  showPickResult(pickRandomGame(others));
   showPickStep(4);
 });
 
@@ -404,17 +481,15 @@ document.querySelector("#pickAgain").addEventListener("click", () => {
 function resetPickFlow() {
   clearDraft();
   tasteInput.value = "";
+  updateKeywordButtons();
   playersSelect.value = "";
   playTimeSelect.value = "상관없음";
 
-  pickMessage.textContent = tasteGuide;
-  pickMessage.classList.remove("is-error");
+  clearTasteError();
   selectError.textContent = "";
   selectError.classList.remove("is-error");
-  [tasteInput, playersSelect].forEach((field) => {
-    field.classList.remove("has-error");
-    field.removeAttribute("aria-invalid");
-  });
+  playersSelect.classList.remove("has-error");
+  playersSelect.removeAttribute("aria-invalid");
 
   playersHelp.hidden = true;
   pickSummary.textContent = "";
@@ -1209,6 +1284,7 @@ function restoreDraft() {
   }
 
   tasteInput.value = draft.taste;
+  updateKeywordButtons();
   allGamesCheck.checked = draft.pickAll === true;
   handleAllGamesChange();
   nicknameInput.value = String(draft.nickname || "").slice(0, 10);

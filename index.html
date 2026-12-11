@@ -13,13 +13,14 @@
     핵심 행동: 취향 키워드를 입력하고 인원·플레이 시간을 고른 뒤 게임을 뽑는다
     완료 조건: 고른 조건을 확인한 뒤 뽑기 완료 화면에서 오늘의 게임을 확인한다
     이어지는 행동: 뽑은 게임을 해 본 뒤 별점과 한 줄 평으로 기록하고, 내 게임 기록에서 다시 확인한다
-    정보 순서: 서비스 소개 → 주요 기능 → 이용 방법 → 뽑기 설정 → 게임 뽑기 → 내 게임 기록
+    정보 순서: 시작 버튼 → 서비스 소개 → 주요 기능 → 이용 방법 → 뽑기 설정 → 게임 뽑기 → 내 게임 기록
     -->
     <a class="skip-link" href="#top">본문 바로가기</a>
     <header class="site-header">
         <p class="eyebrow">GAME PICKER</p>
         <h1>겜뽑기</h1>
-        <p class="header-description">취향만 고르면 오늘 할 게임을 뽑아드립니다.</p>
+        <p class="header-description">오늘 뭘 할지 못 정한 게이머를 위해, 취향에 맞는 게임 하나를 뽑아드립니다.</p>
+        <button id="startButton" class="button button-primary start-button" type="button">게임 뽑기 시작하기</button>
         <button id="menu-toggle" class="button button-secondary menu-toggle" type="button"
             aria-controls="site-nav" aria-expanded="false">
             메뉴 열기
@@ -82,7 +83,7 @@
             <div id="panel-taste" class="panel" role="tabpanel"
                 aria-labelledby="tab-taste" tabindex="0">
                 <h3>취향 고르기</h3>
-                <p>게임 뽑기 1단계에서 분위기·장르 키워드를 쉼표로 이어 입력하고, 2단계에서 인원·플레이 시간을 고르면 조건이 모두 맞는 게임만 후보로 남깁니다.</p>
+                <p>게임 뽑기 1단계에서 분위기·장르 키워드를 누르거나 직접 입력하고, 2단계에서 인원·플레이 시간을 고르면 조건이 모두 맞는 게임만 후보로 남깁니다.</p>
                 <ul class="keyword-list">
                     <li>분위기: 힐링 · 경쟁 · 긴장 · 도전 · 몰입 · 탐험 · 유머 · 감동</li>
                     <li>장르: RPG · FPS · 시뮬레이션 · 협동 등</li>
@@ -109,8 +110,8 @@
         <section id="steps" class="content-section">
             <h2>이용 방법</h2>
             <ol class="steps-list">
-                <li>게임 뽑기 영역에서 게임 뽑기 시작하기 버튼을 누릅니다.</li>
-                <li>오늘 하고 싶은 게임의 분위기·장르 키워드를 입력합니다.</li>
+                <li>화면 맨 위나 게임 뽑기 영역에서 게임 뽑기 시작하기 버튼을 누릅니다.</li>
+                <li>오늘 하고 싶은 게임의 분위기·장르 키워드를 누르거나 입력합니다.</li>
                 <li>함께 할 인원과 플레이 시간을 고릅니다.</li>
                 <li>고른 조건과 후보 수를 확인하고 게임을 뽑습니다.</li>
                 <li>마음에 들면 바로 플레이하고, 아니면 같은 조건으로 다시 뽑거나 처음부터 다시 고릅니다.</li>
@@ -133,8 +134,7 @@
                     </h4>
                     <div id="faq-panel-1" class="accordion-panel" role="region"
                         aria-labelledby="faq-button-1" hidden>
-                        <p>쉼표나 띄어쓰기로 나눠 입력합니다. 예를 들어 힐링, RPG를 입력하면 두 키워드가 모두 들어간 게임만 후보로 남습니다.</p>
-                        <p>입력할 수 있는 키워드는 주요 기능의 취향 고르기 탭에서 볼 수 있습니다.</p>
+                        <p>입력칸 아래의 키워드 버튼을 누르거나, 쉼표나 띄어쓰기로 나눠 직접 입력합니다. 예를 들어 힐링, RPG를 입력하면 두 키워드가 모두 들어간 게임만 후보로 남습니다.</p>
                     </div>
                 </div>
 
@@ -245,9 +245,23 @@
                                 aria-describedby="pickMessage"
                             >
                         </label>
+                        <div class="keyword-buttons" role="group" aria-label="키워드 눌러서 넣기">
+                            <button class="button button-choice keyword-button" type="button" aria-pressed="false">힐링</button>
+                            <button class="button button-choice keyword-button" type="button" aria-pressed="false">경쟁</button>
+                            <button class="button button-choice keyword-button" type="button" aria-pressed="false">긴장</button>
+                            <button class="button button-choice keyword-button" type="button" aria-pressed="false">도전</button>
+                            <button class="button button-choice keyword-button" type="button" aria-pressed="false">몰입</button>
+                            <button class="button button-choice keyword-button" type="button" aria-pressed="false">탐험</button>
+                            <button class="button button-choice keyword-button" type="button" aria-pressed="false">유머</button>
+                            <button class="button button-choice keyword-button" type="button" aria-pressed="false">감동</button>
+                            <button class="button button-choice keyword-button" type="button" aria-pressed="false">RPG</button>
+                            <button class="button button-choice keyword-button" type="button" aria-pressed="false">FPS</button>
+                            <button class="button button-choice keyword-button" type="button" aria-pressed="false">시뮬레이션</button>
+                            <button class="button button-choice keyword-button" type="button" aria-pressed="false">협동</button>
+                        </div>
+                        <p id="pickMessage" aria-live="polite">키워드를 누르거나 직접 입력하세요. 여러 개를 넣으면 모두 들어간 게임만 후보로 남깁니다.</p>
                         <button id="pickNext1" class="button button-primary" type="submit">인원·시간 고르기</button>
                     </form>
-                    <p id="pickMessage" aria-live="polite">키워드를 쉼표로 이어 입력하면 키워드가 모두 들어간 게임만 후보로 남깁니다.</p>
                 </section>
 
                 <section class="pick-step" data-step="2" hidden>
